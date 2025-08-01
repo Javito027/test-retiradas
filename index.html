@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Test de Retirada de Armas</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 20px;
+      background-color: #f4f6f8;
+      color: #333;
+    }
+    h1, h2 {
+      color: #2c3e50;
+    }
+    .hidden { display: none; }
+    .question {
+      margin-bottom: 20px;
+      padding: 15px;
+      background: #ffffff;
+      border-radius: 8px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    .button {
+      margin: 10px 5px;
+      padding: 10px 15px;
+      background-color: #3498db;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .button:hover {
+      background-color: #2980b9;
+    }
+    .drag-container {
+      display: flex;
+      gap: 50px;
+      flex-wrap: wrap;
+      margin-top: 20px;
+    }
+    .drop-zone {
+      border: 2px dashed #aaa;
+      padding: 20px;
+      width: 45%;
+      min-height: 200px;
+      background-color: #fff;
+      border-radius: 10px;
+    }
+    .draggable {
+      background-color: #ecf0f1;
+      padding: 10px;
+      margin: 5px 0;
+      cursor: grab;
+      border-radius: 5px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+    .correct { color: green; font-weight: bold; }
+    .incorrect { color: red; font-weight: bold; }
+    .result { margin-top: 20px; background-color: #fff; padding: 15px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+  </style>
+</head>
+<body>
+
+<h1>Test sobre causas de retirada de armas</h1>
+<div id="menu">
+  <button class="button" onclick="iniciarTest('multiple')">📝 Test de Opción Múltiple</button>
+  <button class="button" onclick="iniciarTest('drag')">🧩 Arrastrar y Soltar</button>
+</div>
+
+<div id="opcionMultiple" class="hidden">
+  <h2>📝 Test de opción múltiple</h2>
+  <form id="multipleForm"></form>
+  <button class="button" onclick="corregirMultiple()">✅ Corregir</button>
+  <div id="resultadoMultiple" class="result"></div>
+</div>
+
+<div id="dragDrop" class="hidden">
+  <h2>🧩 Arrastra cada causa al recuadro correcto</h2>
+  <div class="drag-container">
+    <div id="items"></div>
+    <div id="zonaDefinitiva" class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)">
+      <h3>Retirada Definitiva</h3>
+    </div>
+    <div id="zonaTemporal" class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)">
+      <h3>Retirada Temporal</h3>
+    </div>
+  </div>
+  <button class="button" onclick="corregirDragDrop()">✅ Corregir</button>
+  <div id="resultadoDragDrop" class="result"></div>
+</div>
+
+<script>
+const causas = [
+  { texto: "Al pasar a la segunda actividad por edad, salvo: Solicitud del interesado, Previo reconocimiento psicofísico y pruebas prácticas, Superación niveles mínimos de aptitud suficientes para tener asignada arma de fuego ", tipo: "Definitiva" },
+  { texto: "Jubilación, excedencia o servicios especiales", tipo: "Definitiva" },
+  { texto: "Enfermedad o disminución psicofísica que incapacite", tipo: "Definitiva" },
+  { texto: "Sanción firme de separación definitiva del servicio", tipo: "Definitiva" },
+  { texto: "Comisión de infracciones que prevean la retirada del arma", tipo: "Definitiva" },
+  { texto: "Fallecimiento del titular", tipo: "Definitiva" },
+  { texto: "Impedimentos físicos sobrevenidos", tipo: "Temporal" },
+  { texto: "Medida cautelar en asunto disciplinario", tipo: "Temporal" },
+  { texto: "Resolución de la Autoridad judicial en asunto penal", tipo: "Temporal" },
+  { texto: "Pérdida, sustracción o destrucción de la guía de pertenencia", tipo: "Temporal" },
+  { texto: "Incumplimiento de la obligación de revista en plazo fijado", tipo: "Temporal" },
+  { texto: "Sanción firme, penal o administrativa, de suspensión del empleo", tipo: "Temporal" },
+  { texto: "Cualquier otra condición que aconseje la Jefatura del Cuerpo", tipo: "Temporal" }
+];
+
+function iniciarTest(tipo) {
+  document.getElementById('menu').classList.add('hidden');
+  if (tipo === 'multiple') {
+    document.getElementById('opcionMultiple').classList.remove('hidden');
+    cargarPreguntasMultiple();
+  } else {
+    document.getElementById('dragDrop').classList.remove('hidden');
+    cargarPreguntasDrag();
+  }
+}
+
+function cargarPreguntasMultiple() {
+  const contenedor = document.getElementById('multipleForm');
+  contenedor.innerHTML = '';
+  const seleccionadas = causas.sort(() => 0.5 - Math.random()).slice(0, 10);
+  seleccionadas.forEach((causa, i) => {
+    contenedor.innerHTML += `
+      <div class="question">
+        <p><strong>${causa.texto}</strong></p>
+        <label><input type="radio" name="q${i}" value="Definitiva"> Definitiva</label><br>
+        <label><input type="radio" name="q${i}" value="Temporal"> Temporal</label>
+        <div id="feedback${i}"></div>
+        <input type="hidden" name="q${i}_correcta" value="${causa.tipo}">
+      </div>`;
+  });
+}
+
+function corregirMultiple() {
+  const form = document.getElementById('multipleForm');
+  const resultado = document.getElementById('resultadoMultiple');
+  let correctas = 0;
+  let feedback = "";
+  for (let i = 0; i < 10; i++) {
+    const respuesta = form.querySelector(`input[name="q${i}"]:checked`);
+    const correcta = form.querySelector(`input[name="q${i}_correcta"]`).value;
+    const texto = form.querySelectorAll(".question")[i].querySelector("strong").textContent;
+    const feedbackDiv = document.getElementById(`feedback${i}`);
+    if (respuesta) {
+      if (respuesta.value === correcta) {
+        correctas++;
+        feedbackDiv.innerHTML = `<span class='correct'>✔️ Correcto</span>`;
+      } else {
+        feedbackDiv.innerHTML = `<span class='incorrect'>❌ Incorrecto</span>`;
+        feedback += `<p class='incorrect'>❌ "${texto}" era ${correcta}.</p>`;
+      }
+    } else {
+      feedbackDiv.innerHTML = `<span class='incorrect'>❌ Sin responder</span>`;
+      feedback += `<p class='incorrect'>❌ "${texto}" no fue respondida (correcta: ${correcta}).</p>`;
+    }
+  }
+  resultado.innerHTML = `<strong>Has acertado ${correctas} de 10 preguntas.</strong><br>${feedback}`;
+}
+
+function cargarPreguntasDrag() {
+  const items = document.getElementById('items');
+  items.innerHTML = '';
+  const seleccionadas = causas.sort(() => 0.5 - Math.random()).slice(0, 10);
+  seleccionadas.forEach((causa, i) => {
+    const div = document.createElement('div');
+    div.className = 'draggable';
+    div.draggable = true;
+    div.textContent = causa.texto;
+    div.dataset.tipo = causa.tipo;
+    div.id = `drag${i}`;
+    div.addEventListener('dragstart', e => {
+      e.dataTransfer.setData('text/plain', JSON.stringify({ texto: causa.texto, tipo: causa.tipo, id: div.id }));
+    });
+    items.appendChild(div);
+  });
+  document.getElementById('zonaDefinitiva').innerHTML = '<h3>Retirada Definitiva</h3>';
+  document.getElementById('zonaTemporal').innerHTML = '<h3>Retirada Temporal</h3>';
+}
+
+function allowDrop(ev) {
+  ev.preventDefault();
+}
+
+function drop(ev) {
+  ev.preventDefault();
+  const data = JSON.parse(ev.dataTransfer.getData('text/plain'));
+  const original = document.getElementById(data.id);
+  if (original) original.remove();
+  const div = document.createElement('div');
+  div.className = 'draggable';
+  div.textContent = data.texto;
+  div.dataset.tipo = data.tipo;
+  ev.currentTarget.appendChild(div);
+}
+
+function corregirDragDrop() {
+  let correctas = 0;
+  const total = 10;
+  const resultado = document.getElementById('resultadoDragDrop');
+  let feedback = '';
+  document.querySelectorAll('.drop-zone').forEach(zone => {
+    const tipo = zone.id === 'zonaDefinitiva' ? 'Definitiva' : 'Temporal';
+    Array.from(zone.querySelectorAll('.draggable')).forEach(item => {
+      if (item.dataset.tipo === tipo) {
+        correctas++;
+      } else {
+        feedback += `<p class='incorrect'>❌ "${item.textContent}" era ${item.dataset.tipo}.</p>`;
+      }
+    });
+  });
+  resultado.innerHTML = `<strong>Has colocado correctamente ${correctas} de ${total} causas.</strong><br>${feedback}`;
+}
+</script>
+
+</body>
+</html>
